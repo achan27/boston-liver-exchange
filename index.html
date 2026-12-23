@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boston liver exchange simulator</title>
+<meta name="claude:search" content="An interactive simulator of living donor liver paired exchange (liver swaps) at four Boston hospitals. Move sliders for willing donors, donors per patient and swap group size, and switch between one average hospital and all Boston. Shows bar and line charts, a dot chart of one simulated year, diagrams of swap groups, findings and limitations.">
+<style>
+:root{color-scheme:light;--plane:#f9f9f9;--s:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.1);--c1:#257de0;--c2:#f47230;--c3:#00b894;--neu:#9a9a9a;--pale:#d4d4d4;--bad:#dc3c3d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--plane:#0b0b0b;--s:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--c1:#338ced;--c2:#e76624;--c3:#00a888;--neu:#858585;--pale:#454545}}
+:root[data-theme=dark]{color-scheme:dark;--plane:#0b0b0b;--s:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--c1:#338ced;--c2:#e76624;--c3:#00a888;--neu:#858585;--pale:#454545}
+*{box-sizing:border-box}body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 60px}h1{font-size:26px;line-height:1.2;margin:0 0 6px}h2{font-size:16px;margin:0 0 2px}p{margin:0}.sub{color:var(--ink2);max-width:72ch}
+.top{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end;margin-bottom:20px}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:9px;overflow:hidden;background:var(--s)}.seg button{border:0;background:none;color:var(--ink);font:inherit;padding:9px 16px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--s)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.lay{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--s);border:1px solid var(--ring);border-radius:12px;padding:16px 18px;min-width:0}
+.ctl{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}.ctl h2{margin-top:4px}.ctl h2~h2{margin-top:18px;padding-top:14px;border-top:1px solid var(--grid)}
+.f{margin-top:12px}.f label{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;line-height:1.35}.f output{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.f input{width:100%;margin:5px 0 0;accent-color:var(--c1)}.f small{display:block;color:var(--ink2);font-size:12px;line-height:1.35}
+.btn{border:1px solid var(--axis);background:var(--s);color:var(--ink);font:inherit;font-size:13.5px;border-radius:8px;padding:7px 12px;cursor:pointer}
+.main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;transition:opacity .15s}.main.busy{opacity:.55}.w{grid-column:1/-1}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.t .k{font-size:13px;color:var(--ink2);line-height:1.3}.t .v{font-size:30px;font-weight:600;line-height:1.2;margin:4px 0 2px}.t .d{font-size:12.5px;color:var(--ink2);line-height:1.35}
+.cap{color:var(--ink2);font-size:13px;margin-bottom:10px}.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--ink2);margin:4px 0 8px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink2)}svg text.b{fill:var(--ink);font-weight:600}svg text.i{fill:var(--ink)}
+details{margin-top:10px;font-size:13px}summary{cursor:pointer;color:var(--ink2)}table{border-collapse:collapse;width:100%;margin-top:6px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:4px 6px;border-bottom:1px solid var(--grid);font-weight:400}th:first-child,td:first-child{text-align:left}th{color:var(--ink2)}
+.exh{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}.rows{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;align-items:start;margin:8px 0 18px}.rows .l{font-size:13px;line-height:1.35;width:172px}.rows b{font-variant-numeric:tabular-nums}.dots{display:flex;flex-wrap:wrap;gap:3px;padding-top:4px}.dots i{width:8px;height:8px;border-radius:50%}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.g{border:1px solid var(--grid);border-radius:10px;padding:10px 12px}.g .h{font-size:13px;font-weight:600;margin-bottom:8px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--s);font-size:12.5px;line-height:1.4;padding:6px 9px;border-radius:7px;max-width:250px;opacity:0;z-index:9;white-space:pre-line}
+.notes{columns:2;column-gap:36px;font-size:13.5px}.notes li{break-inside:avoid;margin-bottom:8px}.notes ul{margin:8px 0 0;padding-left:18px}a{color:inherit}
+@media(max-width:900px){.lay{grid-template-columns:minmax(0,1fr)}.ctl{position:static;max-height:none}.main{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.notes{columns:1}.rows{grid-template-columns:minmax(0,1fr);gap:2px}.rows .l{width:auto}.rows .dots{margin-bottom:8px}}
+@media(max-width:480px){.tiles{grid-template-columns:minmax(0,1fr)}.groups{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><div class="wrap">
+<div class="top"><div><h1>What could liver exchange do for Boston in 2026?</h1><p class="sub">A simulation of patients and their willing donors at MGH, BIDMC, Lahey and Tufts. It starts from the real waitlist on December 31, 2025 and uses 2025 rates, the latest full year published.</p></div>
+<div class="seg" role="group" aria-label="View"><button data-m="one" aria-pressed="false">One hospital (average)</button><button data-m="all" aria-pressed="true">All Boston</button></div></div>
+<div class="lay"><div class="card ctl" id="ctl"></div>
+<div class="main" id="main">
+<div class="w tiles" id="tiles" aria-live="polite"></div>
+<div class="card w"><h2 id="h1"></h2><p class="cap">Average living donor transplants a year. Swaps are the part only exchange can add.</p><div class="leg"><span><i style="background:var(--c1)"></i>Today's level</span><span><i style="background:var(--c3)"></i>Added by more donors</span><span><i style="background:var(--c2)"></i>Added by swaps</span></div><div id="c1"></div></div>
+<div class="card"><h2>Does sharing one pool help?</h2><p class="cap">Extra transplants a year across all four hospitals, by largest group allowed</p><div class="leg"><span><i style="background:var(--neu)"></i>Hospitals swap separately</span><span><i style="background:var(--c2)"></i>One shared Boston pool</span></div><div id="c2"></div></div>
+<div class="card"><h2>What if more patients had a willing donor?</h2><p class="cap" id="cc"></p><div class="leg"><span><i style="background:var(--c1)"></i>Without swaps</span><span><i style="background:var(--c2)"></i>With swaps</span></div><div id="c3"></div></div>
+<div class="card w"><div class="exh"><div><h2 id="eh"></h2><p class="cap">Each dot is one simulated person, not a real patient.</p></div><button class="btn" id="again">Show another year</button></div><div class="rows" id="dots"></div><h2>Swaps in this year</h2><p class="cap">Dashed: the patient's own donor, who can't give to them. Arrow: who the donor gives to instead.</p><div class="groups" id="groups"></div></div>
+<div class="card w"><h2>Blood types</h2><p class="cap">Type O patients can only receive from O donors, so O donors get used most.</p><div class="leg"><span><i style="background:var(--c1)"></i>Patients</span><span><i style="background:var(--c3)"></i>Donors who offer</span><span><i style="background:var(--c2)"></i>Donors who give</span></div><div id="c4"></div></div>
+<div class="card w"><h2>Does the model match reality?</h2><p class="cap">Replaying 2025 at today's settings, before any changes on this page. All four hospitals.</p><table><thead><tr><th></th><th>Real 2025</th><th>Simulated</th><th>Did we set it?</th></tr></thead><tbody id="val"></tbody></table></div>
+<div class="card w"><h2>Biggest findings</h2><p class="cap">Averages for all Boston at this page's starting settings. These don't change when you move the sliders.</p><div class="notes"><ul>
+<li><b>Swaps alone add about 2 transplants a year,</b> and 0 to 5 in most years.</li>
+<li><b>More willing donors matters most.</b> Going from 17% to 35% of patients with a willing donor roughly doubles living donor transplants, from about 34 to 73 a year.</li>
+<li><b>Letting patients propose up to 3 donors helps more than swaps.</b> It takes living donor transplants from about 23 to 32 a year before any swaps.</li>
+<li><b>One shared Boston pool about doubles the swaps,</b> from 0.9 to 1.9 extra transplants a year.</li>
+<li><b>Groups larger than 3 patients add almost nothing.</b></li>
+<li><b>Matched pairs who join to help others make a big difference.</b> If a third of them join, swaps go from about 2 to 5 extra transplants a year.</li>
+<li><b>Swaps barely change deaths on today's waitlist.</b> They save about 0.1 people a year. They also leave about 1.6 deceased donor livers for other patients.</li></ul></div></div>
+<div class="card w"><h2>Biggest guesses</h2><p class="cap">Nobody publishes these numbers for Boston. Hospital records could replace them.</p><div class="notes"><ul>
+<li><b>17% of patients have a willing donor.</b> We chose this because it reproduces the 23 living donor transplants done in 2025.</li>
+<li><b>Half of mismatched donors still come forward.</b> If all of them did, swaps would add about 3.5 transplants a year instead of 1.9.</li>
+<li><b>How many extra donors each patient can find.</b> After each donor, we assume a 50% chance of finding another, up to the limit. This drives the jump from 23 to 32.</li>
+<li><b>The mix of relatives:</b> 45% children, 35% siblings, 10% parents and 10% other.</li></ul></div></div>
+<div class="card w"><h2>Limitations</h2><div class="notes"><ul>
+<li><b>This is not real 2026 data.</b> It starts from the December 31, 2025 waitlist and uses 2025 rates.</li>
+<li><b>Everyone at a hospital has the same risk of dying or becoming too sick.</b> In real life, sicker patients face more, so treat the "people lost" number as rough.</li>
+<li><b>Small differences are mostly luck.</b> Ignore changes under about 1 in the number of people lost.</li>
+<li><b>Matching 2025 is only a partial test,</b> because most of those inputs were set from 2025 data. It has not been tested on another city.</li>
+<li><b>Left out:</b> donors with no specific patient, children, complex anatomy and operating room limits.</li>
+<li><b>No surgeon has reviewed the medical settings yet.</b> This is a planning tool, not medical advice.</li></ul></div></div>
+<div class="card w"><h2>How it works</h2><div class="notes"><ul>
+<li><b>Patients.</b> Numbers, blood types and outcomes come from each hospital's <a href="https://srtr.hrsa.gov/transplant-professionals/program-specific-report/program-specific-reports-psr/">SRTR report</a>, released July 2026.</li>
+<li><b>Relatives</b> share blood type genes with the patient, so they match more often, but not always.</li>
+<li><b>Friends and spouses</b> get a random blood type from the New England mix.</li>
+<li><b>Liver size</b> is estimated from height and weight (<a href="https://doi.org/10.1053/jlts.2002.31654">Vauthey 2002</a>). A donor must keep at least 30% of their liver.</li>
+<li><b>Medical checks.</b> 63% of donors pass, based on <a href="https://srtr.hrsa.gov/adr/2020/LivingDonor/">national donor data</a>, with size counted separately.</li>
+<li><b>Swaps</b> are searched every two weeks. If any donor in a group drops out, that whole swap is cancelled.</li>
+<li><b>Averages</b> come from up to 400 simulated years.</li></ul></div></div>
+</div></div></div><div id="tip"></div>
+<script id="eng" type="text/plain">// Boston liver paired exchange engine. Runs in Node (tests) and in the page (worker).
+function Engine(){
+// Hospital data: SRTR program reports released July 7, 2026 (calendar 2025). bt = O,A,B,AB share of new listings.
+const H=[
+ {n:'MGH',  start:161,add:214,dd:200,lost:14,other:29,end:122,ld:10,bt:[.439,.388,.126,.047]},
+ {n:'BIDMC',start:19, add:163,dd:111,lost:3, other:9, end:49, ld:10,bt:[.436,.429,.104,.031]},
+ {n:'Lahey',start:66, add:119,dd:104,lost:2, other:18,end:58, ld:3, bt:[.429,.437,.076,.058]},
+ {n:'Tufts',start:17, add:56, dd:47, lost:10,other:4, end:12, ld:0, bt:[.393,.464,.143,0]}];
+const BT=['O','A','B','AB'];
+// ABO gene frequencies solved from New England listing blood types (O 44.3, A 40.6, B 11.2, AB 3.9)
+const F={O:.665,A:.2556,B:.0794};
+const DEF={willing:.17,maxDonors:1,more:.5,related:.5,cycle:3,medical:.63,grwr:.8,forward:.5,weeks:8,drop:.03,join:0,extra:0};
+let s=1;const seed=x=>{s=x|0};
+const R=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const Z=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(6.283185307*R());
+const X=r=>-Math.log(1-R())/r;
+const pois=l=>{if(l>60)return Math.max(0,Math.round(l+Math.sqrt(l)*Z()));let L=Math.exp(-l),k=0,p=1;do{k++;p*=R()}while(p>L);return k-1};
+const pickI=a=>{let r=R();for(let i=0;i<a.length;i++){r-=a[i];if(r<0)return i}return 0};
+const allele=()=>{const r=R();return r<F.O?'O':r<F.O+F.A?'A':'B'};
+const type=(a,b)=>{const A=a=='A'||b=='A',B=a=='B'||b=='B';return A&&B?3:A?1:B?2:0};
+function genes(t){if(t==0)return['O','O'];if(t==3)return R()<.5?['A','B']:['B','A'];const c=t==1?'A':'B',f=F[c];
+ const hom=f/(f+2*F.O);if(R()<hom)return[c,c];return R()<.5?[c,'O']:['O',c]}
+const okB=(d,r)=>d==0||d==r||r==3;
+const RELS=['Child','Sibling','Parent','Other relative'];
+function body(male,z,max){const h=male?175+7.5*z:161.5+7*z;let b;do{b=28.5+5.5*Z()}while(b<18.5||b>max);return[h,b*h*h/1e4]}
+function donor(p,P){const rel=R()<P.related;let kind='Friend or spouse',g,c=0;
+ if(rel){const k=pickI([.45,.35,.10,.10]);kind=RELS[k];const mine=p.g[R()<.5?0:1];
+  if(k==0||k==2){g=[mine,allele()];c=.5}
+  else if(k==1){g=[R()<.5?p.g[0]:allele(),R()<.5?p.g[1]:allele()];c=.5}   // each parental copy shared half the time
+  else{g=[R()<.5?mine:allele(),allele()];c=.25}}
+ else g=[allele(),allele()];
+ const male=R()<.416,z=c*p.z+Math.sqrt(1-c*c)*Z(),[h,w]=body(male,z,32);
+ const tlv=Math.max(800,(-794.41+1267.28*Math.sqrt(h*w/3600))*(1+.12*Z()));
+ const rf=Math.min(.78,Math.max(.5,.64+.05*Z()));
+ return{b:type(g[0],g[1]),kind,rel,L:tlv*(1-rf)*.97,Rt:1-rf>=.30?tlv*rf:0}}
+const lobe=(d,p,P)=>!okB(d.b,p.b)?0:d.L>=P.grwr*10*p.w?1:d.Rt>=P.grwr*10*p.w?2:0;
+let id=0;
+function patient(h,a,P,initial){const o=H[h],avg=(o.start+o.end)/2;const b=pickI(o.bt),z=Z(),[ht,w]=body(R()<.595,z,42);
+ const p={id:id++,h,a,b,g:genes(b),z,w,ds:[],ready:1e9,n:0,why:null};
+ // what happens without a living donor: decided once, so every scenario compares the same patients
+ const rd=o.dd/avg,rl=o.lost/avg,ro=o.other/avg,T=rd+rl+ro;p.T=a+X(T);const r=R()*T;p.fate=r<rd?'dd':r<rd+rl?'lost':'other';
+ if(R()<P.willing){let n=1;while(n<P.maxDonors&&R()<P.more)n++;p.offered=[];
+  for(let i=0;i<n;i++){const d=donor(p,P);p.offered.push(d);
+   if(!okB(d.b,p.b)){p.why=p.why||'blood';if(R()>=P.forward)continue;if(R()<P.medical){d.ok=1;p.ds.push(d)}}
+   else if(R()>=P.medical){p.why=p.why||'medical'}
+   else{d.ok=1;p.ds.push(d);if(!lobe(d,p,P))p.why=p.why||'size'}}
+  p.ready=a+P.weeks/52*(.5+R());
+  p.own=null;for(const d of p.ds){const l=lobe(d,p,P);if(l&&(!p.own||l<p.own.l))p.own={d,l}}
+  if(p.own)p.why='match';
+  if(initial){ // already waiting on day 1: keep a matching donor only if still being evaluated
+   const left=p.ready-X(T);if(p.own&&left<=0){p.ds=[];p.own=null;p.offered=null;p.ready=1e9}else p.ready=Math.max(0,left)}}
+ return p}
+function people(P){id=0;const all=[];for(let h=0;h<4;h++){const o=H[h];for(let i=0;i<o.start;i++)all.push(patient(h,0,P,true));
+  const x=P.extra*o.add/552;for(let y=0;y<2;y++)for(let k=pois(o.add+(y?x:0));k>0;k--)all.push(patient(h,y+R(),P))}
+ return all}
+const best=(i,j,P)=>{let b=null;for(const d of i.ds){const l=lobe(d,j,P);if(l&&(!b||l<b.l))b={d,l}}return b};
+function findGroups(pool,P){const n=pool.length;if(n<2)return[];
+ const E=pool.map(()=>[]);for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!=j&&best(pool[i],pool[j],P))E[i].push(j);
+ const C=[];const path=[],on=new Uint8Array(n);let cap=0;
+ const dfs=(st,v)=>{if(cap>250)return;for(const u of E[v]){if(u==st&&path.length>1){C.push(path.slice());cap++}
+   else if(u>st&&!on[u]&&path.length<P.cycle){on[u]=1;path.push(u);dfs(st,u);path.pop();on[u]=0}}};
+ for(let i=0;i<n;i++){cap=0;on[i]=1;path.push(i);dfs(i,i);path.pop();on[i]=0;if(C.length>8000)break}
+ const val=c=>{let v=0;for(const i of c)if(!pool[i].own)v++;return v};
+ const Q=C.map(c=>({c,v:val(c)})).filter(q=>q.v>0);if(!Q.length)return[];
+ let top=[],tv=-1;const tries=Math.min(P.tries||24,2+Q.length);
+ for(let t=0;t<tries;t++){const m=2+t%(P.cycle-1);const o=Q.filter(q=>q.c.length<=m||t>=P.cycle-1).map(q=>[q.v/(t%2?1:q.c.length)+R()*(t<2?.01:1.2),q]).sort((a,b)=>b[0]-a[0]);
+  const u=new Uint8Array(n),g=[];let v=0,z=0;for(const[,q]of o){if(q.c.some(i=>u[i]))continue;q.c.forEach(i=>u[i]=1);g.push(q.c);v+=q.v;z+=q.c.length}
+  const sc=v-z*.001;if(sc>tv){tv=sc;top=g}}
+ return top}
+// Swaps start Jan 1, 2026 (t=1). hs = hospitals sharing one pool.
+function swaps(all,hs,P){const S=all.filter(p=>hs.includes(p.h)&&p.ds.length&&p.T>1&&p.ready<2).filter(p=>!(p.own&&p.ready<1));
+ const done=new Set(),groups=[];
+ for(let t=1+1/26;t<=2.0001;t+=1/26){
+  const pool=S.filter(p=>!done.has(p.id)&&p.ready<=t&&p.T>t&&(!p.own||(p.joins??(p.joins=R()<P.join))&&p.ready>t-1/26));
+  for(const c of findGroups(pool,P)){let ok=true;for(let i=0;i<c.length;i++)if(R()<P.drop)ok=false;if(!ok)continue;
+   groups.push({t,m:c.map((i,k)=>{const to=pool[c[(k+1)%c.length]];return{p:pool[i],give:best(pool[i],to,P)}})});c.forEach(i=>done.add(pool[i].id))}}
+ return{done,groups}}
+const inY=(t,y)=>t>y&&t<=y+1;
+function tally(all,hs,P,sw,y=1){const o={direct:0,ex:0,lost:0,dd:0,freed:0,saved:0,list:0,wait:0};
+ for(const p of all){if(!hs.includes(p.h))continue;if(inY(p.a,y))o.list++;
+  const dir=p.own&&p.ready<p.T,out=dir?p.ready:p.T;
+  if(sw&&sw.done.has(p.id)){if(dir)o.direct++;else{o.ex++;if(p.fate=='lost'&&p.T<=y+1)o.saved++;if(p.fate=='dd')o.freed++}continue}
+  if(p.a<=y+1&&out>y+1)o.wait++;
+  if(dir){if(inY(p.ready,y))o.direct++}else if(inY(p.T,y)){if(p.fate=='lost')o.lost++;if(p.fate=='dd')o.dd++}}
+ return o}
+const ALL=[0,1,2,3];
+return{H,BT,DEF,seed,people,swaps,tally,ALL,lobe,okB}}
+
+const E=Engine(),{ALL,DEF}=E;let base=null,job=0;
+const q=(a,f)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(f*s.length))]};
+function today(n){let o={direct:0,lost:0};for(let i=0;i<n;i++){E.seed(i*7919+5);const t=E.tally(E.people(DEF),ALL,DEF,null);o.direct+=t.direct/n;o.lost+=t.lost/n}return o}
+function main(P,N){const n=1,t0=Date.now(),r={sep:{},pool:{}},A={};let done=0;const add=(k,v)=>A[k]=(A[k]||0)+v/n;const exP=[],exS=[],byYear=[];
+ const bt={pat:[0,0,0,0],off:[0,0,0,0],used:[0,0,0,0]};
+ for(const c of[2,3,4,5]){r.sep[c]=0;r.pool[c]=0}
+ for(let i=0;i<N&&(i<30||Date.now()-t0<4000);i++){done++;E.seed(i*7919+5);const a=E.people(P);
+  for(const p of a){if(p.a>1)bt.pat[p.b]++;if(p.a>1&&p.offered)for(const d of p.offered)bt.off[d.b]++;if(p.own&&p.ready<p.T&&p.ready>1&&p.ready<=2)bt.used[p.own.d.b]++}
+  for(const c of[2,3,4,5]){const Q={...P,cycle:c};const s=E.swaps(a,ALL,Q),t=E.tally(a,ALL,Q,s);r.pool[c]+=t.ex/n;let z={ex:0,lost:0,freed:0,saved:0,direct:0,list:0,dd:0,wait:0};
+   for(const h of ALL){const u=E.tally(a,[h],Q,E.swaps(a,[h],Q));for(const k in z)z[k]+=u[k];if(c==P.cycle)exS.push(u.ex)}
+   r.sep[c]+=z.ex/n;
+   if(c==P.cycle){exP.push(t.ex);byYear.push([i,t.ex]);for(const k in z){add('p_'+k,t[k]);add('s_'+k,z[k])}for(const g of s.groups)for(const m of g.m)bt.used[m.give.d.b]++}}}
+ for(const k in A)A[k]/=done;for(const c of[2,3,4,5]){r.pool[c]/=done;r.sep[c]/=done}r.n=done;
+ const rng=a=>({lo:q(a,.1),hi:q(a,.9),any:a.filter(x=>x>0).length/a.length});
+ r.avg=A;r.rP=rng(exP);r.rS=rng(exS);r.bt=bt;const m=A.p_ex;byYear.sort((x,y)=>Math.abs(x[1]-m)-Math.abs(y[1]-m)||x[0]-y[0]);r.typical=byYear[0][0];return r}
+function curve(P,N){return[.05,.1,.17,.25,.35,.45,.6].map(w=>{const Q={...P,willing:w};let d=0,x=0,z=0,n=0;const t0=Date.now();for(;n<N&&(n<12||Date.now()-t0<700);){const i=n++;E.seed(i*104729+11);const a=E.people(Q);d+=E.tally(a,ALL,Q,null).direct;x+=E.tally(a,ALL,Q,E.swaps(a,ALL,Q)).ex;for(const h of ALL)z+=E.tally(a,[h],Q,E.swaps(a,[h],Q)).ex}return{w,d:d/n,x:x/n,z:z/n}})}
+function example(P,i,mode,h){E.seed(i*7919+5);const a=E.people(P),hs=mode=='one'?[h]:ALL,s=E.swaps(a,hs,P),t=E.tally(a,hs,P,s);
+ const o={swap:t.ex,direct:t.direct,dd:t.dd,lost:t.lost,wait:t.wait};let inn=0;for(const p of a)if(hs.includes(p.h)&&p.a<=2){const out=s.done.has(p.id)?9:p.own&&p.ready<p.T?p.ready:p.T;if(out>1)inn++}
+ o.other=Math.max(0,inn-o.swap-o.direct-o.dd-o.lost-o.wait);
+ return{o,total:inn,h,groups:s.groups.map(g=>({week:Math.max(1,Math.round((g.t-1)*52)),m:g.m.map(x=>({h:E.H[x.p.h].n,pb:x.p.b,join:!!x.p.own,why:x.p.why,d:{b:x.give.d.b,kind:x.give.d.kind},l:x.give.l,own:E.okB(x.give.d.b,x.p.b)}))}))}}
+onmessage=e=>{const{id,kind,P,mode,i,h}=e.data;if(kind=='ex'){postMessage({id,kind,r:example(P,i,mode,h)});return}
+ base=base||today(600);const r=main(P,400);r.base=base;postMessage({id,kind:'main',r});postMessage({id,kind:'curve',r:curve(P,120)})};
+</script>
+<script>
+const $=q=>document.querySelector(q),DEF={willing:.17,maxDonors:3,more:.5,related:.5,cycle:3,medical:.63,grwr:.8,forward:.5,weeks:8,drop:.03,join:0,extra:0};
+const pc=v=>Math.round(v*100)+'%';
+const CT=[['The program'],['willing','Patients with a willing donor',.05,.6,.01,pc,'17% matches 2025'],['maxDonors','Donors each patient can propose',1,5,1,v=>'up to '+v,'Only one is ever used. Many patients still find just one.'],['cycle','Largest swap group',2,5,1,v=>v+' patients','A group of 3 means 6 linked surgeries'],['join','Matched pairs who swap to help others',0,1,.05,pc,'They already have a match but join anyway'],['extra','Extra patients found and listed',0,150,5,v=>'+'+v+' a year','People who never reach the waitlist today'],
+['Donors and matching'],['related','Donors who are blood relatives',0,1,.05,pc,'About half in Boston in 2025'],['forward','Mismatched donors who still come forward',0,1,.05,pc,'Unknown. Best question for the hospitals'],['medical','Donors who pass medical checks',.3,.9,.01,pc,''],['grwr','Smallest safe liver piece',.6,1,.05,v=>v.toFixed(2)+'%','As a share of the patient\'s weight'],['weeks','Average time to approve a donor',2,20,1,v=>v+' weeks',''],['drop','Chance each donor drops out late',0,.15,.01,pc,'2.6% are stopped in surgery nationally']];
+let P={...DEF},mode='all',R=null,C=null,yr=null,hosp=0,job=0,ej=0;
+$('#ctl').innerHTML=CT.map(c=>c.length==1?`<h2>${c[0]}</h2>`:`<div class="f"><label for="i_${c[0]}"><span>${c[1]}</span><output id="o_${c[0]}"></output></label><input type="range" id="i_${c[0]}" min="${c[2]}" max="${c[3]}" step="${c[4]}">${c[6]?`<small>${c[6]}</small>`:''}</div>`).join('')+'<p style="margin-top:16px"><button class="btn" id="reset">Reset</button></p>';
+const sync=()=>CT.forEach(c=>{if(c.length>1){$('#i_'+c[0]).value=P[c[0]];$('#o_'+c[0]).textContent=c[5](P[c[0]])}});
+const src=URL.createObjectURL(new Blob([$('#eng').textContent],{type:'text/javascript'}));let W,busy=false;
+function boot(){if(W)W.terminate();W=new Worker(src);W.onmessage=got;W.onerror=e=>{$('#tiles').innerHTML='<div class="card w">The simulation could not start: '+e.message+'</div>'};busy=false}
+let tm;const go=()=>{$('#main').classList.add('busy');clearTimeout(tm);tm=setTimeout(()=>{yr=null;if(busy)boot();busy=true;W.postMessage({id:++job,kind:'main',P})},120)};
+const ex=()=>W.postMessage({id:++ej,kind:'ex',P,mode,i:yr,h:hosp});
+const got=e=>{const{id,kind,r}=e.data;if(kind=='ex'){if(id==ej)drawEx(r);return}if(id!=job)return;if(kind=='main'){R=r;C=null;yr=r.typical;$('#main').classList.remove('busy');draw();ex()}else{busy=false;C=r;drawC()}};
+const f1=v=>(Math.abs(v)<.05?0:v).toFixed(1);
+const S=(w,h,b)=>`<svg viewBox="0 0 ${w} ${h}" role="img">${b}</svg>`;
+const tt=s=>`data-t="${s.replace(/"/g,'&quot;')}"`;
+const hbar=(x,y,w,h,c,end,t)=>{w=Math.max(0,w);const r=end?Math.min(4,w):0;return`<path d="M${x},${y}h${w-r}q${r},0 ${r},${r}v${h-2*r}q0,${r} ${-r},${r}h${-(w-r)}z" fill="${c}" ${tt(t)}/>`};
+const vbar=(x,b,w,h,c,t)=>{h=Math.max(0,h);const r=Math.min(4,h);return`<path d="M${x},${b}v${-(h-r)}q0,${-r} ${r},${-r}h${w-2*r}q${r},0 ${r},${r}v${h-r}z" fill="${c}" ${tt(t)}/>`};
+const nice=m=>{const p=10**Math.floor(Math.log10(m||1));for(const k of[1,2,4,6,8,10])if(k*p>=m)return k*p};
+const table=(h,rows)=>`<details><summary>Show the numbers</summary><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
+function draw(){const one=mode=='one',k=one?4:1,a=R.avg,p=one?'s_':'p_',dir=a[p+'direct']/k,x=a[p+'ex']/k,lost=a[p+'lost']/k,sv=a[p+'saved']/k,fr=a[p+'freed']/k,b=R.base.direct/k,rg=one?R.rS:R.rP,wh=one?'at an average hospital':'across Boston';
+ const T=[['Living donor transplants a year',f1(dir+x),`${f1(b)} at today's level`],['Extra transplants from swaps','+'+f1(x),`${rg.lo==rg.hi?rg.lo:rg.lo+' to '+rg.hi} in most years. At least one in ${pc(rg.any)} of years`],['People lost while waiting',f1(lost),`${f1(R.base.lost/k)} at today's level. Swaps alone save ${sv<.05?'fewer than 0.1':f1(sv)} a year`],['Deceased donor livers left for others',f1(fr),'From swap patients who would have received one']];
+ $('#tiles').innerHTML=T.map(t=>`<div class="card t"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="d">${t[2]}</div></div>`).join('');
+ $('#h1').textContent=`Where living donor transplants would come from ${wh}`;
+ const rows=[['Today',[b,0,0]],['More donors, no swaps',[Math.min(b,dir),Math.max(0,dir-b),0]],['More donors and swaps',[Math.min(b,dir),Math.max(0,dir-b),x]]];
+ const nar=innerWidth<620,w=nar?420:860,L=nar?0:170,rh=nar?58:44,mx=Math.max(b,dir+x)*1.1,cs=['--c1','--c3','--c2'],nm=["Today's level",'Added by more donors','Added by swaps'];let g='';
+ rows.forEach(([n,v],i)=>{const y=i*rh+(nar?22:8),sc=(w-L-50)/mx;g+=nar?`<text class="i" x="0" y="${y-6}">${n}</text>`:`<text class="i" x="0" y="${y+16}">${n}</text>`;let X=L;const li=v.reduce((q,z,j)=>z>.02?j:q,0);v.forEach((z,j)=>{if(z<=.02)return;const W=z*sc;g+=hbar(X,y,Math.max(1.5,W-(j==li?0:2)),24,`var(${cs[j]})`,j==li,`${nm[j]}: ${f1(z)} a year`);X+=W});g+=`<text class="b" x="${X+8}" y="${y+17}">${f1(v[0]+v[1]+v[2])}</text>`});
+ $('#c1').innerHTML=S(w,rows.length*rh+8,g)+table(['','Today\'s level','More donors','Swaps','Total'],rows.map(r=>[r[0],...r[1].map(f1),f1(r[1][0]+r[1][1]+r[1][2])]));
+ {const w=420,h=230,B=196,cs=[2,3,4,5],m=nice(Math.max(1,...cs.map(c=>Math.max(R.pool[c],R.sep[c])))*1.05),Y=v=>B-v/m*170;let g='';for(let i=0;i<=4;i++){const v=m*i/4;g+=`<line x1="34" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${i?'--grid':'--axis'})"/><text x="28" y="${Y(v)+4}" text-anchor="end">${+v.toFixed(2)}</text>`}
+  cs.forEach((c,i)=>{const x=34+(i+.5)*(w-34)/4;g+=vbar(x-25,B,24,B-Y(R.sep[c]),'var(--neu)',`Separate, groups up to ${c}\n${R.sep[c].toFixed(1)} extra a year`)+vbar(x+1,B,24,B-Y(R.pool[c]),'var(--c2)',`Shared pool, groups up to ${c}\n${R.pool[c].toFixed(1)} extra a year`)+`<text class="b" x="${x+13}" y="${Y(R.pool[c])-6}" text-anchor="middle">${R.pool[c].toFixed(1)}</text><text class="${c==P.cycle?'b':''}" x="${x}" y="${B+18}" text-anchor="middle">Up to ${c}</text>`});
+  $('#c2').innerHTML=S(w,h-8,g)+table(['Largest group','Separate','Shared pool'],cs.map(c=>[c+' patients',R.sep[c].toFixed(1),R.pool[c].toFixed(1)]))}
+ {const N=['O','A','B','AB'],sh=a=>{const s=a.reduce((x,y)=>x+y,0)||1;return a.map(x=>x/s)},D=[['Patients',sh(R.bt.pat),'--c1'],['Donors who offer',sh(R.bt.off),'--c3'],['Donors who give',sh(R.bt.used),'--c2']];const w=innerWidth<620?420:860,B=170,m=.8,Y=v=>B-v/m*150;let g='';for(let i=0;i<=4;i++){const v=m*i/4;g+=`<line x1="40" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${i?'--grid':'--axis'})"/><text x="34" y="${Y(v)+4}" text-anchor="end">${pc(v)}</text>`}
+  N.forEach((n,i)=>{const x=40+(i+.5)*(w-40)/4;D.forEach((d,j)=>{g+=vbar(x-37+j*26,B,24,B-Y(d[1][i]),`var(${d[2]})`,`${d[0]}, type ${n}: ${pc(d[1][i])}`)});g+=`<text class="i" x="${x}" y="${B+20}" text-anchor="middle">Type ${n}</text>`});
+  $('#c4').innerHTML=S(w,198,g)+table(['','O','A','B','AB'],D.map(d=>[d[0],...d[1].map(pc)]))}
+ $('#cc').textContent=`Living donor transplants a year ${wh}`;if(C)drawC();else $('#c3').innerHTML=''}
+function drawC(){const one=mode=='one',k=one?4:1,D=C.map(c=>({w:c.w,d:c.d/k,t:(c.d+(one?c.z:c.x))/k}));const w=420,B=196,m=nice(D.at(-1).t*1.02),X=v=>38+(v-.05)/.55*(w-84),Y=v=>B-v/m*170;let g='';
+ for(let i=0;i<=4;i++){const v=m*i/4;g+=`<line x1="38" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${i?'--grid':'--axis'})"/><text x="32" y="${Y(v)+4}" text-anchor="end">${+v.toFixed(1)}</text>`}
+ for(const v of[.05,.2,.4,.6])g+=`<text x="${X(v)}" y="${B+18}" text-anchor="middle">${pc(v)}</text>`;
+ const cx=X(P.willing);g+=`<line x1="${cx}" x2="${cx}" y1="20" y2="${B}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${cx>300?cx-6:cx+6}" y="30" text-anchor="${cx>300?'end':'start'}">Your setting: ${pc(P.willing)}</text>`;
+ for(const[q,c]of[['d','--c1'],['t','--c2']])g+=`<polyline fill="none" stroke="var(${c})" stroke-width="2" stroke-linejoin="round" points="${D.map(o=>X(o.w)+','+Y(o[q])).join(' ')}"/>`+D.map(o=>`<circle cx="${X(o.w)}" cy="${Y(o[q])}" r="4" fill="var(${c})" stroke="var(--s)" stroke-width="2"/>`).join('');
+ const e=D.at(-1),gap=Math.max(0,14-(Y(e.d)-Y(e.t)))/2;g+=`<text class="b" x="${X(.6)+9}" y="${Y(e.t)+4-gap}">${Math.round(e.t)}</text><text class="b" x="${X(.6)+9}" y="${Y(e.d)+4+gap}">${Math.round(e.d)}</text>`;
+ D.forEach((o,i)=>{const l=i?(X(o.w)+X(D[i-1].w))/2:X(o.w)-14,r=D[i+1]?(X(o.w)+X(D[i+1].w))/2:X(o.w)+14;g+=`<rect x="${l}" y="10" width="${r-l}" height="${B-10}" fill="transparent" ${tt(`${pc(o.w)} have a willing donor\nWithout swaps: ${f1(o.d)}\nWith swaps: ${f1(o.t)}`)}/>`});
+ $('#c3').innerHTML=S(w,222,g)+table(['Willing donor','Without swaps','With swaps'],D.map(o=>[pc(o.w),f1(o.d),f1(o.t)]))}
+const BT=['O','A','B','AB'];
+function drawEx(r){const o=r.o;$('#eh').textContent=`One simulated year ${mode=='one'?'at '+['MGH','BIDMC','Lahey','Tufts'][r.h]:'in Boston'}: ${r.total} people`;
+ $('#dots').innerHTML=[['swap','Swap transplant','--c2'],['direct','Direct living donor transplant','--c1'],['dd','Deceased donor transplant','--neu'],['lost','✕ Died or became too sick','--bad'],['wait','Still waiting at year end','--pale'],['other','Improved, moved or other','--pale']].map(([k,n,c])=>`<div class="l"><b>${o[k]}</b> ${n}</div><div class="dots" aria-hidden="true">${`<i style="background:var(${c})"></i>`.repeat(o[k])}</div>`).join('');
+ $('#groups').innerHTML=r.groups.length?r.groups.map(g=>{const n=g.m.length,rh=54,H=n*rh+16,y=i=>30+i*rh;let s=`<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--c2)"/></marker></defs><text x="0" y="9">Donors</text><text x="300" y="9" text-anchor="end">Patients</text>`;
+  g.m.forEach((m,i)=>{const j=(i+1)%n;s+=`<line x1="128" x2="196" y1="${y(i)}" y2="${y(i)}" stroke="var(--axis)" stroke-width="1.5" stroke-dasharray="3 4"/><line x1="128" y1="${y(i)}" x2="194" y2="${y(j)}" stroke="var(--c2)" stroke-width="2" marker-end="url(#ar)"/>`});
+  g.m.forEach((m,i)=>{const kind=m.d.kind.replace('Friend or spouse','Friend/spouse').replace('Other relative','Relative');s+=`<g ${tt(`${m.d.kind} of this ${m.h} patient, type ${BT[m.d.b]}.\n${m.join?'They could give to their own patient but joined to help.':!m.own?'Wrong blood type for their own patient.':'Liver is the wrong size for their own patient.'}\nGives the ${m.l==1?'smaller left':'larger right'} part of the liver.`)}><rect x="98" y="${y(i)-15}" width="30" height="30" rx="7" fill="var(--c3)"/><text class="b" x="113" y="${y(i)+5}" text-anchor="middle" style="fill:#0b0b0b">${BT[m.d.b]}</text><text class="i" x="90" y="${y(i)+4}" text-anchor="end">${kind}</text></g><g ${tt(`${m.h} patient, type ${BT[m.pb]}`)}><circle cx="212" cy="${y(i)}" r="15" fill="var(--c1)"/><text class="b" x="212" y="${y(i)+4}" text-anchor="middle" style="fill:#fff">${BT[m.pb]}</text><text class="i" x="234" y="${y(i)+4}">${m.h}</text></g>`});
+  return`<div class="g"><div class="h">${n} patients, week ${g.week}</div>${S(300,H,s)}</div>`}).join(''):'<p class="cap">No swaps worked out in this year. Try another year or change the settings.</p>'}
+$('#val').innerHTML=[["New patients listed",552,551,"Yes"],["Living donor transplants",23,23,"Yes, by choosing 17%"],["Deceased donor transplants",462,463,"Yes"],["Died or became too sick",29,29,"Yes"],["Still waiting at year end",241,240,"Mostly"],["Living donors with type O","67% (18 of 27, New England)","61%","No"],["Living donors related to patient","52% (12 of 23)","55%","Partly"]].map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
+$('#ctl').addEventListener('input',e=>{const k=e.target.id.slice(2);if(k in P){P[k]=+e.target.value;sync();go()}});
+$('#reset').onclick=()=>{P={...DEF};sync();go()};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x==b));if(R){draw();ex()}});
+$('#again').onclick=()=>{yr=(yr+1)%R.n;if(mode=='one')hosp=(hosp+1)%4;ex()};
+addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-t]'),b=$('#tip');if(!t){b.style.opacity=0;return}b.textContent=t.dataset.t;b.style.opacity=1;b.style.left=Math.min(innerWidth-b.offsetWidth-8,e.clientX+14)+'px';b.style.top=Math.max(4,e.clientY-b.offsetHeight-10)+'px'});
+let ww=innerWidth;addEventListener('resize',()=>{if((ww<620)!=(innerWidth<620)&&R)draw();ww=innerWidth});
+const setMode=m=>{mode=m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==m))};
+const start=d=>{if(d&&d.P)for(const k in DEF)if(typeof d.P[k]=='number')P[k]=d.P[k];if(d&&d.mode=='one')setMode('one');boot();sync();go()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({P,mode}));hot?.ready?hot.ready(start):start(hot?.data);
+</script></body></html>
